@@ -1,6 +1,6 @@
 # Dance arranger
 
-[Open the arranger](https://bill-he.github.io/dance-arranger/)
+[Open the arranger](https://dance-arranger.vercel.app/)
 
 Build a dance one eight-count set at a time. Play the example to see two partners trace their paths across the floor, then try your own video clips and music. Everything runs in the browser.
 
