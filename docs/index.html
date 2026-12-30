@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover" />
+    <title>Dance arranger</title>
+    <meta name="theme-color" content="#f8f6f0" />
+    <meta
+      name="description"
+      content="Arrange video clips in eight-count sets, match moves to a soundtrack and rehearse in your browser."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; media-src 'self' blob:; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="icon" href="./disc.svg" />
+    <link rel="stylesheet" href="./editor.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <img alt="" width="44" height="44" src="./disc.svg" />
+          <div>
+            <small>Choreography studio</small>
+            <h1>Dance arranger</h1>
+          </div>
+        </div>
+        <div class="bar">
+          <span class="hint">This tab only · No autosave</span>
+          <button id="help">Guide</button>
+          <button id="open">Open plan</button>
+          <input
+            hidden
+            type="file"
+            accept="application/json,.json"
+            id="file"
+            aria-label="Plan file"
+          />
+          <button
+            id="export"
+            class="primary"
+            title="Download a JSON plan with notes and file names"
+          >
+            Download plan ↓
+          </button>
+        </div>
+      </header>
+      <noscript>Enable JavaScript to edit a sequence.</noscript>
+      <div id="editor">
+        <div class="top">
+          <section id="deck" aria-label="Preview">
+            <div class="music">
+              <div class="track">
+                <small>Soundtrack</small>
+                <h2 id="trackName"></h2>
+              </div>
+              <span id="amount"></span>
+              <button id="settings" aria-haspopup="dialog">Music &amp; tempo</button>
+            </div>
+            <div id="stage">
+              <video id="first" playsinline muted preload="auto"></video>
+              <video id="second" playsinline muted preload="auto"></video>
+              <video muted playsinline hidden id="ghost"></video>
+              <p id="empty" hidden></p>
+              <div id="caption">
+                <div>
+                  <strong id="clipName"></strong>
+                  <span id="stageStances"></span>
+                </div>
+                <span id="ratio"></span>
+              </div>
+              <button id="stageNote" aria-haspopup="dialog">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.9"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M14.5 5.5l4 4M4 20l1.5-5.5L17 3a2.8 2.8 0 0 1 4 4L9.5 18.5Z" />
+                </svg>
+                <span id="noteText">Add note</span>
+              </button>
+              <button id="full" aria-label="Full screen" title="Full screen">⛶</button>
+            </div>
+            <div class="player">
+              <div id="beatbar">
+                <span id="here"></span>
+                <div id="counts"></div>
+              </div>
+              <div class="rail">
+                <time id="elapsed">0:00</time>
+                <input
+                  type="range"
+                  id="seek"
+                  min="0"
+                  step=".001"
+                  value="0"
+                  aria-label="Song position"
+                />
+                <time id="duration"></time>
+              </div>
+              <div class="controls">
+                <select id="speed" aria-label="Practice speed">
+                  <option value=".5">0.5×</option>
+                  <option value=".75">0.75×</option>
+                  <option value=".85">0.85×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="1.25">1.25×</option>
+                </select>
+                <button id="previous" aria-label="Previous phrase" title="Previous phrase">
+                  ❮
+                </button>
+                <button id="play" aria-label="Play">
+                  <svg viewBox="0 0 24 24"><path id="symbol" d="M6 3L21 12L6 21Z" /></svg>
+                </button>
+                <button id="next" aria-label="Next phrase" title="Next phrase">❯</button>
+                <button id="loop" aria-pressed="false" title="Loop the current phrase">Loop</button>
+              </div>
+              <audio id="song" preload="auto"></audio>
+            </div>
+          </section>
+          <section id="library">
+            <div class="row">
+              <h2>
+                Clip library
+                <span id="total"></span>
+              </h2>
+              <div class="bar">
+                <button id="fill">Use in order</button>
+                <button id="addVideos" class="primary">+ Videos</button>
+                <input
+                  type="file"
+                  hidden
+                  multiple
+                  accept="video/*"
+                  id="videos"
+                  aria-label="Video files"
+                />
+              </div>
+            </div>
+            <div class="filters">
+              <select id="source" aria-label="Clip source">
+                <option value="">All clips</option>
+                <option value="demo">Floor patterns</option>
+                <option value="local">My videos</option>
+              </select>
+              <input id="search" type="search" placeholder="Find a move" aria-label="Find a move" />
+            </div>
+            <div class="stances">
+              <select id="startStance" aria-label="Starting stance">
+                <option value="">Any start</option>
+                <option value="previous">Match previous</option>
+                <option value="open">Open</option>
+                <option value="closed">Closed</option>
+              </select>
+              <span aria-hidden="true">→</span>
+              <select id="endStance" aria-label="Finishing stance">
+                <option value="">Any finish</option>
+                <option value="next">Match next set</option>
+                <option value="same">Same as start</option>
+                <option value="open">Open</option>
+                <option value="closed">Closed</option>
+              </select>
+            </div>
+            <div id="target">
+              <strong id="setLabel"></strong>
+              <span id="cue">Preview a clip or tap + to place it</span>
+            </div>
+            <div id="grid" aria-label="Source clips in original order"></div>
+          </section>
+        </div>
+        <section id="timeline">
+          <div class="row">
+            <div class="sequenceTitle">
+              <h2>
+                Your sequence
+                <span id="size"></span>
+              </h2>
+              <select
+                id="moveTo"
+                aria-label="Move selected clip to set"
+                title="Move this clip and shift the others along"
+              ></select>
+            </div>
+            <div class="bar editTools">
+              <button
+                id="undo"
+                aria-keyshortcuts="Meta+Z Control+Z"
+                title="Undo (⌘Z or Ctrl+Z)"
+                disabled
+              >
+                Undo
+              </button>
+              <button
+                id="redo"
+                aria-keyshortcuts="Meta+Shift+Z Control+Shift+Z Control+Y"
+                title="Redo (⇧⌘Z or Ctrl+Shift+Z)"
+                disabled
+              >
+                Redo
+              </button>
+              <button id="reset">Use demo</button>
+              <button id="clear">Clear</button>
+            </div>
+          </div>
+          <p id="hint">
+            Drag sets to swap them. Use Move to shift clips along. Tap a padlock to keep a set in
+            place.
+          </p>
+          <template id="lockIcon">
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <rect x="4.5" y="10" width="15" height="11" rx="2.5" />
+              <path class="openLock" d="M8 10V6a4 4 0 0 1 8 0" />
+              <path class="closedLock" d="M8 10V7a4 4 0 0 1 8 0v3" />
+              <path d="M12 14.5v2" />
+            </svg>
+          </template>
+          <div id="stripbox">
+            <button id="left" aria-label="Scroll timeline left">‹</button>
+            <div id="strip" aria-label="Sequence timeline"></div>
+            <button id="right" aria-label="Scroll timeline right">›</button>
+          </div>
+          <div id="layerPanel" hidden>
+            <label for="blend" id="layerName"></label>
+            <input
+              type="range"
+              id="blend"
+              min=".1"
+              max=".9"
+              step=".05"
+              value=".4"
+              aria-label="Overlay opacity"
+            />
+            <button id="unlayer">Remove overlay</button>
+          </div>
+          <div class="selection">
+            <div class="setInfo">
+              <div id="details"></div>
+              <button id="fixJoin" hidden></button>
+            </div>
+            <div class="bar">
+              <button id="earlier" aria-label="Move earlier">←</button>
+              <button id="later" aria-label="Move later">→</button>
+              <button
+                id="remove"
+                aria-keyshortcuts="Escape Backspace"
+                title="Remove selected clip (Esc or Backspace)"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer>
+        <span>
+          Videos and music stay on this device. Download your plan before closing the tab.
+        </span>
+        <a
+          href="https://github.com/bill-he/dance-arranger"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Source on GitHub ↗
+        </a>
+      </footer>
+      <template id="trackForm">
+        <form class="settings">
+          <label>
+            Soundtrack
+            <select id="track">
+              <option value="">Practice clicks</option>
+            </select>
+          </label>
+          <label>
+            Or choose music from this device
+            <input type="file" accept="audio/*" id="music" />
+          </label>
+          <div class="row">
+            <label>
+              Beats per minute
+              <input required type="number" min="40" max="240" id="bpm" step="any" />
+            </label>
+            <label>
+              Eight-count sets
+              <input required type="number" min="1" max="64" id="sets" />
+            </label>
+          </div>
+          <p class="hint">
+            Count one starts at the beginning of the track. Shortening the sequence removes the
+            extra sets. You can undo this.
+          </p>
+          <p class="flag" role="alert" id="problem"></p>
+          <button class="primary">Apply</button>
+        </form>
+      </template>
+      <dialog id="modal" aria-labelledby="modalTitle">
+        <div class="row">
+          <h2 id="modalTitle"></h2>
+          <button id="close" aria-label="Close">✕</button>
+        </div>
+        <div id="content"></div>
+      </dialog>
+      <div role="status" id="toast" hidden></div>
+    </main>
+    <script type="module" src="./editor.js"></script>
+  </body>
+</html>

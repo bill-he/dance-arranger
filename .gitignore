@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+.env*
+.vercel/
+*.json
+!package.json
+*.mp4
+*.webm
+*.mov
+*.mp3
+*.m4a
+*.wav
+!docs/demo/*.mp4
